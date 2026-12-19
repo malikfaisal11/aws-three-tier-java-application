@@ -49,6 +49,7 @@
         <dependency>
             <groupId>org.apache.tomcat.embed</groupId>
             <artifactId>tomcat-embed-jasper</artifactId>
+            <scope>provided</scope>
         </dependency>
 
         <!-- MySQL JDBC Driver -->
@@ -88,14 +89,5 @@
             </plugin>
         </plugins>
     </build>
-
-    <!-- JFrog Artifactory release repository -->
-    <distributionManagement>
-        <repository>
-            <id>central</id>
-            <name>a0nymgefaiwwu-artifactory-primary-0-releases</name>
-            <url>https://edshopdpt8.jfrog.io/artifactory/libs-release-local</url>
-        </repository>
-    </distributionManagement>
 
 </project>

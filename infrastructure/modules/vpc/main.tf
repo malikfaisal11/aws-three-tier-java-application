@@ -1,4 +1,7 @@
+
+# ==========================================
 # VPC Module
+# ==========================================
 
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
@@ -11,7 +14,10 @@ resource "aws_vpc" "main" {
   }
 }
 
+# ==========================================
 # Internet Gateway
+# ==========================================
+
 resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
 
@@ -21,24 +27,32 @@ resource "aws_internet_gateway" "main" {
   }
 }
 
+# ==========================================
 # Public Subnets
-resource "aws_subnet" "public" {
-  count             = length(var.public_subnets)
-  vpc_id            = aws_vpc.main.id
-  cidr_block        = var.public_subnets[count.index]
-  availability_zone = var.azs[count.index]
+# ==========================================
 
+resource "aws_subnet" "public" {
+  count = length(var.public_subnets)
+
+  vpc_id                  = aws_vpc.main.id
+  cidr_block              = var.public_subnets[count.index]
+  availability_zone       = var.azs[count.index]
   map_public_ip_on_launch = true
 
   tags = {
     Name        = "${var.environment}-public-subnet-${count.index + 1}"
     Environment = var.environment
+    Tier        = "Public"
   }
 }
 
-# Private Subnets
+# ==========================================
+# Private Application Subnets
+# ==========================================
+
 resource "aws_subnet" "private" {
-  count             = length(var.private_subnets)
+  count = length(var.private_subnets)
+
   vpc_id            = aws_vpc.main.id
   cidr_block        = var.private_subnets[count.index]
   availability_zone = var.azs[count.index]
@@ -46,10 +60,14 @@ resource "aws_subnet" "private" {
   tags = {
     Name        = "${var.environment}-private-subnet-${count.index + 1}"
     Environment = var.environment
+    Tier        = "Private"
   }
 }
 
-# Elastic IP for NAT Gateway
+# ==========================================
+# Elastic IPs for NAT Gateways
+# ==========================================
+
 resource "aws_eip" "nat" {
   count = length(var.public_subnets)
   vpc   = true
@@ -60,19 +78,10 @@ resource "aws_eip" "nat" {
   }
 }
 
-# NAT Gateway
-resource "aws_nat_gateway" "main" {
-  count         = length(var.public_subnets)
-  allocation_id = aws_eip.nat[count.index].id
-  subnet_id     = aws_subnet.public[count.index].id
-
-  tags = {
-    Name        = "${var.environment}-nat-${count.index + 1}"
-    Environment = var.environment
-  }
-}
-
+# ==========================================
 # Public Route Table
+# ==========================================
+
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
 
@@ -87,9 +96,44 @@ resource "aws_route_table" "public" {
   }
 }
 
+# ==========================================
+# Public Route Table Associations
+# ==========================================
+
+resource "aws_route_table_association" "public" {
+  count = length(var.public_subnets)
+
+  subnet_id      = aws_subnet.public[count.index].id
+  route_table_id = aws_route_table.public.id
+}
+
+# ==========================================
+# NAT Gateways
+# ==========================================
+
+resource "aws_nat_gateway" "main" {
+  count = length(var.public_subnets)
+
+  allocation_id = aws_eip.nat[count.index].id
+  subnet_id     = aws_subnet.public[count.index].id
+
+  depends_on = [
+    aws_route_table_association.public
+  ]
+
+  tags = {
+    Name        = "${var.environment}-nat-${count.index + 1}"
+    Environment = var.environment
+  }
+}
+
+# ==========================================
 # Private Route Tables
+# ==========================================
+
 resource "aws_route_table" "private" {
-  count  = length(var.private_subnets)
+  count = length(var.private_subnets)
+
   vpc_id = aws_vpc.main.id
 
   route {
@@ -103,65 +147,73 @@ resource "aws_route_table" "private" {
   }
 }
 
-# Route Table Associations
-resource "aws_route_table_association" "public" {
-  count          = length(var.public_subnets)
-  subnet_id      = aws_subnet.public[count.index].id
-  route_table_id = aws_route_table.public.id
-}
+# ==========================================
+# Private Route Table Associations
+# ==========================================
 
 resource "aws_route_table_association" "private" {
-  count          = length(var.private_subnets)
+  count = length(var.private_subnets)
+
   subnet_id      = aws_subnet.private[count.index].id
   route_table_id = aws_route_table.private[count.index].id
 }
 
-# VPC Flow Logs
-resource "aws_flow_log" "main" {
-  iam_role_arn    = aws_iam_role.flow_log.arn
-  log_destination = aws_cloudwatch_log_group.flow_log.arn
-  traffic_type    = "ALL"
-  vpc_id          = aws_vpc.main.id
-}
-
+# ==========================================
 # CloudWatch Log Group for VPC Flow Logs
+# ==========================================
+
 resource "aws_cloudwatch_log_group" "flow_log" {
   name              = "/aws/vpc/${var.environment}-flow-logs"
   retention_in_days = 30
 
   tags = {
+    Name        = "${var.environment}-vpc-flow-logs"
     Environment = var.environment
   }
 }
 
+# ==========================================
 # IAM Role for VPC Flow Logs
+# ==========================================
+
 resource "aws_iam_role" "flow_log" {
   name = "${var.environment}-vpc-flow-log-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
+
     Statement = [
       {
         Action = "sts:AssumeRole"
         Effect = "Allow"
+
         Principal = {
           Service = "vpc-flow-logs.amazonaws.com"
         }
       }
     ]
   })
+
+  tags = {
+    Environment = var.environment
+  }
 }
 
+# ==========================================
 # IAM Role Policy for VPC Flow Logs
+# ==========================================
+
 resource "aws_iam_role_policy" "flow_log" {
   name = "${var.environment}-vpc-flow-log-policy"
   role = aws_iam_role.flow_log.id
 
   policy = jsonencode({
     Version = "2012-10-17"
+
     Statement = [
       {
         Effect = "Allow"
+
         Action = [
           "logs:CreateLogGroup",
           "logs:CreateLogStream",
@@ -169,8 +221,44 @@ resource "aws_iam_role_policy" "flow_log" {
           "logs:DescribeLogGroups",
           "logs:DescribeLogStreams"
         ]
+
         Resource = "*"
       }
     ]
   })
-} 
+}
+
+# ==========================================
+# VPC Flow Logs
+# ==========================================
+
+resource "aws_flow_log" "main" {
+  iam_role_arn    = aws_iam_role.flow_log.arn
+  log_destination = aws_cloudwatch_log_group.flow_log.arn
+  traffic_type    = "ALL"
+  vpc_id          = aws_vpc.main.id
+
+  depends_on = [
+    aws_iam_role_policy.flow_log
+  ]
+
+  tags = {
+    Name        = "${var.environment}-vpc-flow-logs"
+    Environment = var.environment
+  }
+}
+
+# ==========================================
+# VPC Configuration Validation
+# ==========================================
+
+check "subnet_az_configuration" {
+  assert {
+    condition = (
+      length(var.azs) == length(var.public_subnets) &&
+      length(var.azs) == length(var.private_subnets)
+    )
+
+    error_message = "The number of availability zones, public subnets, and private subnets must be equal."
+  }
+}

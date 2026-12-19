@@ -1,4 +1,7 @@
-# RDS Module
+
+# ==========================================
+# RDS Module Variables
+# ==========================================
 
 variable "environment" {
   description = "Environment name"
@@ -11,13 +14,23 @@ variable "vpc_id" {
 }
 
 variable "subnet_ids" {
-  description = "List of subnet IDs for RDS"
+  description = "Private subnet IDs for RDS"
   type        = list(string)
+
+  validation {
+    condition     = length(var.subnet_ids) >= 2
+    error_message = "RDS requires at least two subnets in its DB subnet group."
+  }
 }
 
 variable "security_group_ids" {
-  description = "List of security group IDs"
+  description = "Security group IDs for RDS"
   type        = list(string)
+
+  validation {
+    condition     = length(var.security_group_ids) > 0
+    error_message = "At least one security group must be provided."
+  }
 }
 
 variable "db_name" {
@@ -26,28 +39,13 @@ variable "db_name" {
 }
 
 variable "db_username" {
-  description = "Database username"
+  description = "Database master username"
   type        = string
   sensitive   = true
 }
 
 variable "db_password" {
-  description = "Database password"
+  description = "Database master password"
   type        = string
   sensitive   = true
-}
-
-output "rds_instance_id" {
-  description = "RDS instance ID"
-  value       = aws_db_instance.main.id
-}
-
-output "rds_instance_endpoint" {
-  description = "RDS instance endpoint"
-  value       = aws_db_instance.main.endpoint
-}
-
-output "rds_instance_port" {
-  description = "RDS instance port"
-  value       = aws_db_instance.main.port
 }

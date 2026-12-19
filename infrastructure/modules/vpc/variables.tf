@@ -1,3 +1,4 @@
+
 variable "environment" {
   description = "Environment name"
   type        = string
@@ -21,4 +22,4 @@ variable "private_subnets" {
 variable "azs" {
   description = "List of availability zones"
   type        = list(string)
-} 
+}

@@ -10,7 +10,11 @@
 
 <center>${errorMessage }</center>
 
-        <form method="post" action="login">
+        <form method="post" action="${pageContext.request.contextPath}/login">
+
+    <input type="hidden"
+           name="${_csrf.parameterName}"
+           value="${_csrf.token}" />
             <center>
             <table border="0" width="30%" cellpadding="3">
                 <thead>

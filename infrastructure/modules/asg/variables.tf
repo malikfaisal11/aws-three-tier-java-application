@@ -1,12 +1,10 @@
-# ASG Module
+
+# ==========================================
+# ASG Module Variables
+# ==========================================
 
 variable "environment" {
   description = "Environment name"
-  type        = string
-}
-
-variable "vpc_id" {
-  description = "VPC ID"
   type        = string
 }
 
@@ -16,12 +14,12 @@ variable "private_subnet_ids" {
 }
 
 variable "security_group_ids" {
-  description = "List of security group IDs"
+  description = "List of application security group IDs"
   type        = list(string)
 }
 
 variable "target_group_arns" {
-  description = "List of target group ARNs"
+  description = "List of ALB target group ARNs"
   type        = list(string)
 }
 
@@ -31,7 +29,7 @@ variable "instance_type" {
 }
 
 variable "key_name" {
-  description = "SSH key pair name"
+  description = "EC2 key pair name"
   type        = string
 }
 
@@ -50,7 +48,26 @@ variable "desired_capacity" {
   type        = number
 }
 
-output "asg_name" {
-  description = "Auto Scaling Group name"
-  value       = aws_autoscaling_group.main.name
+variable "iam_instance_profile_name" {
+  description = "IAM instance profile attached to application EC2 instances"
+  type        = string
+}
+variable "artifact_bucket_name" {
+  description = "S3 bucket containing the application WAR file"
+  type        = string
+}
+
+variable "artifact_object_key" {
+  description = "S3 object key of the application WAR file"
+  type        = string
+}
+
+variable "aws_region" {
+  description = "AWS deployment region"
+  type        = string
+}
+
+variable "db_secret_arn" {
+  description = "ARN of the database credentials secret"
+  type        = string
 }

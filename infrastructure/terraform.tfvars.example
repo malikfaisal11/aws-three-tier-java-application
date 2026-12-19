@@ -1,0 +1,22 @@
+# AWS configuration
+aws_region  = "us-east-1"
+environment = "dev"
+
+# S3 artifact storage
+artifact_bucket_name = "replace-with-your-unique-bucket-name"
+artifact_object_key  = "releases/dptweb-1.0.war"
+
+# Database configuration
+db_name     = "javaapp"
+db_username = "replace-with-your-db-username"
+db_password = "replace-with-your-db-password"
+
+# EC2 configuration
+instance_type = "t3.micro"
+key_name      = "replace-with-your-ec2-key-pair"
+
+# Bastion SSH access
+allowed_ssh_cidr_blocks = ["YOUR_PUBLIC_IP/32"]
+
+# Application Load Balancer HTTP access
+allowed_http_cidr_blocks = ["YOUR_PUBLIC_IP/32"]

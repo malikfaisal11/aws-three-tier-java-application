@@ -66,23 +66,38 @@ variable "key_name" {
 variable "asg_min_size" {
   description = "Minimum size of the Auto Scaling Group"
   type        = number
-  default     = 2
+  default     = 1
 }
 
 variable "asg_max_size" {
   description = "Maximum size of the Auto Scaling Group"
   type        = number
-  default     = 6
+  default     = 2
 }
 
 variable "asg_desired_capacity" {
   description = "Desired capacity of the Auto Scaling Group"
   type        = number
-  default     = 2
+  default     = 1
 }
 
 variable "allowed_ssh_cidr_blocks" {
-  description = "List of CIDR blocks allowed to SSH to bastion host"
+  description = "Public IP CIDR blocks allowed to SSH to bastion host"
   type        = list(string)
-  default     = ["0.0.0.0/0"]
-} 
+}
+
+variable "artifact_bucket_name" {
+  description = "Globally unique S3 bucket name for application artifacts"
+  type        = string
+}
+
+variable "artifact_object_key" {
+  description = "S3 object key for the application WAR file"
+  type        = string
+  default     = "releases/dptweb-1.0.war"
+}
+
+variable "allowed_http_cidr_blocks" {
+  description = "Public IP CIDR blocks allowed to access the ALB"
+  type        = list(string)
+}

@@ -1,61 +1,103 @@
 package com.dpt.demo;
 
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.sql.Statement;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 @Controller
 public class register {
-	
 
-	@Value("${spring.datasource.url}")
-	private String url;
+    private static final Logger logger =
+            LoggerFactory.getLogger(register.class);
 
-	@Value("${spring.datasource.username}")
-	private String DBusername;
+    @Value("${spring.datasource.url}")
+    private String url;
 
-	@Value("${spring.datasource.password}")
-	private String DBpassword;
-	
-	
-	@RequestMapping(value = "register", method = RequestMethod.GET)
-	public ModelAndView registerform()
-	{
-		ModelAndView mv=new ModelAndView("register");
-		
-		return mv;		
-	}
-	
-	
-	@RequestMapping(value = "register", method = RequestMethod.POST)
-	public ModelAndView register(String firstName,String lastName,String email,String userName,String password) throws ClassNotFoundException
-	{
-		Class.forName("com.mysql.jdbc.Driver");
-		//Add employee here
-		try (Connection con = DriverManager.getConnection(url, DBusername, DBpassword);
-				Statement st = con.createStatement()) {
+    @Value("${spring.datasource.username}")
+    private String dbUsername;
 
-			String sql = "insert into Employee (first_name,last_name,email,username,password,regdate) values('"+firstName+"','"+lastName+"','"+email+"','"+userName+"','"+password+"',CURDATE());";
-			st.execute(sql);
+    @Value("${spring.datasource.password}")
+    private String dbPassword;
 
-		} catch (SQLException ex) {
+    private final PasswordEncoder passwordEncoder;
 
-			ex.printStackTrace();
+    public register(PasswordEncoder passwordEncoder) {
+        this.passwordEncoder = passwordEncoder;
+    }
 
-		}
-				
-		
-		ModelAndView mv=new ModelAndView("register");		
-		mv.addObject("message", "user account has been added for "+userName);
-		return mv;		
-	}
-	
+    @GetMapping("/register")
+    public ModelAndView registerForm() {
+        return new ModelAndView("register");
+    }
 
+    @PostMapping("/register")
+    public ModelAndView registerUser(
+            @RequestParam("firstName") String firstName,
+            @RequestParam("lastName") String lastName,
+            @RequestParam("email") String email,
+            @RequestParam("userName") String userName,
+            @RequestParam("password") String password) {
+
+        ModelAndView mv = new ModelAndView("register");
+
+        if (!userName.matches("[A-Za-z0-9_.-]{3,100}")
+                || password.length() < 8
+                || password.getBytes(StandardCharsets.UTF_8).length > 72
+                || firstName.trim().isEmpty()
+                || lastName.trim().isEmpty()
+                || email.trim().isEmpty()
+                || firstName.length() > 100
+                || lastName.length() > 100
+                || email.length() > 150) {
+
+            mv.addObject("message", "Invalid registration details.");
+            return mv;
+        }
+
+        String sql = "INSERT INTO Employee "
+            + "(first_name, last_name, email, username, password, regdate) "
+            + "VALUES (?, ?, ?, ?, ?, CURDATE())";
+
+        try (Connection con =
+                 DriverManager.getConnection(url, dbUsername, dbPassword);
+             PreparedStatement stmt = con.prepareStatement(sql)) {
+
+            stmt.setString(1, firstName);
+            stmt.setString(2, lastName);
+            stmt.setString(3, email);
+            stmt.setString(4, userName);
+            stmt.setString(5, passwordEncoder.encode(password));
+
+            stmt.executeUpdate();
+
+            mv.addObject("message",
+                "User account has been added for " + userName);
+
+        } catch (SQLException ex) {
+
+            logger.error(
+                "Registration SQL failure: SQLState={}, ErrorCode={}, Exception={}",
+                ex.getSQLState(),
+                ex.getErrorCode(),
+                ex.getClass().getSimpleName()
+            );
+
+            mv.addObject("message",
+                "Registration failed. Check your details or try another username.");
+        }
+
+        return mv;
+    }
 }

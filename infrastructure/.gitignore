@@ -1,0 +1,26 @@
+# Terraform generated files
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+tfplan
+.terraform.tfstate.lock.info
+
+# Credentials
+*.pem
+.env
+.env.*
+
+# Java build artifacts
+target/
+*.war
+*.class
+
+# IDE settings
+.vscode/
+
+# Local backups
+infrastructure-review.zip
+infrastructure-backup/
